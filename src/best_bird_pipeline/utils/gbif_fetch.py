@@ -1,4 +1,3 @@
-
 import argparse
 import json
 import shutil
@@ -38,9 +37,7 @@ def wait_for_download(download_key):
             return metadata
 
         if status in {"FAILED", "KILLED", "CANCELLED"}:
-            raise RuntimeError(
-                f"GBIF-Download nicht erfolgreich: {status}"
-            )
+            raise RuntimeError(f"GBIF-Download nicht erfolgreich: {status}")
 
         time.sleep(POLL_INTERVAL)
 
@@ -59,9 +56,7 @@ def download_zip(download_url, destination):
         response.raise_for_status()
 
         with open(temp_path, "wb") as file:
-            for chunk in response.iter_content(
-                chunk_size=1024 * 1024
-            ):
+            for chunk in response.iter_content(chunk_size=1024 * 1024):
                 if chunk:
                     file.write(chunk)
 
@@ -74,17 +69,14 @@ def extract_occurrences(zip_path, output_dir):
     output_path = output_dir / "occurrences.csv"
 
     with zipfile.ZipFile(zip_path) as archive:
-
         candidates = [
-            name for name in archive.namelist()
-            if name.lower().endswith(".csv")
-            and not name.startswith("__MACOSX/")
+            name
+            for name in archive.namelist()
+            if name.lower().endswith(".csv") and not name.startswith("__MACOSX/")
         ]
 
         if len(candidates) != 1:
-            raise ValueError(
-                f"CSV-Datei nicht eindeutig: {candidates}"
-            )
+            raise ValueError(f"CSV-Datei nicht eindeutig: {candidates}")
 
         with archive.open(candidates[0]) as source:
             with open(output_path, "wb") as target:

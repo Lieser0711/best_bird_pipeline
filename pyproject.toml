@@ -7,11 +7,31 @@ authors = [
     { name = "Liesa Stange", email = "liesa.stange@gmail.com" }
 ]
 requires-python = ">=3.13"
-dependencies = []
+dependencies = [
+    "boto3>=1.44.12",
+    "pandas>=3.1.1",
+    "pyarrow>=26.0.1",
+    "pydantic-settings>=2.16.3",
+    "requests>=2.34.2",
+    "tenacity>=9.2.1",
+]
 
 [project.scripts]
 best-bird-pipeline = "best_bird_pipeline:main"
+ingest-gbif = "best_bird_pipeline.cli:main"
 
 [build-system]
 requires = ["uv_build>=0.12.5,<0.13.0"]
 build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "boto3-stubs[s3]>=1.44.12",
+    "matplotlib>=3.11.2",
+    "moto[s3]>=5.2.6",
+    "pytest>=9.2.0",
+    "pytest-cov>=7.1.0",
+    "responses>=0.26.3",
+    "ruff>=0.17.6",
+    "types-requests>=2.33.0.20261030",
+]

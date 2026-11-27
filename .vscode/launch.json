@@ -1,0 +1,25 @@
+
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "Debug GBIF Pipeline",
+            "type": "debugpy",
+            "request": "launch",
+            "module": "birdwatching_data_pipeline.pipelines.gbif_pipeline",
+            "console": "integratedTerminal",
+            "args": [
+                "--start-date", "2026-11-18",
+                "--end-date", "2026-11-18"
+            ]
+        },
+        {
+
+            "name": "Python Debugger: Current File",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${file}",
+            "console": "integratedTerminal"
+        }
+    ]
+}

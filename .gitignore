@@ -1,12 +1,37 @@
-# local dependencies and editor files
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+*.egg-info/
+dist/
+build/
+
+# Environment and secrets
 .env
-.env.local
-.DS_Store
-.vscode/
+.env.*
+!.env.example
+
+# Testing and linting
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Local data and logs
+data/
+logs/
+*.parquet
+*.duckdb
+*.duckdb.wal
 
 # Terraform
-**/.terraform/
+.terraform/
 *.tfstate
 *.tfstate.*
-*.tfplan
-crash.log
+*.tfvars
+
+# Jupyter
+.ipynb_checkpoints/
+
+# macOS
+.DS_Store
