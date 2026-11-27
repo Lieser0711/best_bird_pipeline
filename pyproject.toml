@@ -35,3 +35,22 @@ dev = [
     "ruff>=0.17.6",
     "types-requests>=2.33.0.20261030",
 ]
+
+# Coverage configuration
+[tool.coverage.run]
+source = ["best_bird_pipeline"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+precision = 2
+fail_under = 80
+
+[tool.coverage.html]
+directory = "htmlcov"
+
+
+[tool.pytest.ini_options]
+markers = [
+    "integration: tests combining multiple pipeline components",
+]

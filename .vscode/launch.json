@@ -1,25 +1,58 @@
-
 {
     "version": "0.2.0",
     "configurations": [
         {
-            "name": "Debug GBIF Pipeline",
+            "name": "GBIF: Run Config",
             "type": "debugpy",
             "request": "launch",
-            "module": "birdwatching_data_pipeline.pipelines.gbif_pipeline",
+            "module": "best_bird_pipeline.cli",
+            "cwd": "${workspaceFolder}",
             "console": "integratedTerminal",
+            "justMyCode": true,
             "args": [
-                "--start-date", "2026-11-18",
-                "--end-date", "2026-11-18"
+                "--config",
+                "config/run_config.json",
+                "--species-config",
+                "config/species.json",
+                "--raw-prefix",
+                "sandbox/debug"
             ]
         },
         {
-
-            "name": "Python Debugger: Current File",
+            "name": "GBIF: Single Day",
             "type": "debugpy",
             "request": "launch",
-            "program": "${file}",
-            "console": "integratedTerminal"
+            "module": "best_bird_pipeline.cli",
+            "cwd": "${workspaceFolder}",
+            "console": "integratedTerminal",
+            "justMyCode": true,
+            "args": [
+                "--start-date",
+                "2025-06-15",
+                "--end-date",
+                "2025-06-15",
+                "--raw-prefix",
+                "sandbox/debug",
+                "--overwrite"
+            ]
+        },
+        {
+            "name": "GBIF: Batch Download",
+            "type": "debugpy",
+            "request": "launch",
+            "module": "best_bird_pipeline.cli",
+            "cwd": "${workspaceFolder}",
+            "console": "integratedTerminal",
+            "justMyCode": true,
+            "args": [
+                "--start-date",
+                "2025-06-01",
+                "--end-date",
+                "2025-06-07",
+                "--raw-prefix",
+                "sandbox/debug",
+                "--overwrite"
+            ]
         }
     ]
 }

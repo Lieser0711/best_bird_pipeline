@@ -3,7 +3,7 @@
 from datetime import date
 
 import pandas as pd
-import pyarrow as pa
+import pyarrow.parquet as pq
 import pytest
 
 from best_bird_pipeline.extract.gbif_schema import (
@@ -13,6 +13,7 @@ from best_bird_pipeline.extract.gbif_schema import (
     derive_observation_date,
     normalize_batch,
     normalize_issues,
+    normalize_occurrences,
     normalize_recorded_by,
     normalize_search,
     validate_schema,
@@ -68,6 +69,21 @@ def batch_data():
         },
         dtype="string",
     )
+
+
+def test_unknown_extraction_source(search_data):
+    """Reject unsupported extraction sources."""
+
+    with pytest.raises(
+        GBIFSchemaError,
+        match="Unknown extraction source",
+    ):
+        normalize_occurrences(
+            search_data,
+            source="unknown",
+            start_date=TEST_DATE,
+            end_date=TEST_DATE,
+        )
 
 
 @pytest.mark.parametrize(
@@ -246,6 +262,142 @@ def test_missing_required_column(search_data):
         normalize_search(search_data, TEST_DATE)
 
 
+def test_missing_optional_columns(search_data):
+    """Fill missing optional columns with null values."""
+
+    search_data = search_data.drop(columns=["recordedBy", "issues", "individualCount"])
+
+    result = normalize_search(search_data, TEST_DATE)
+
+    assert list(result.columns) == GBIF_SCHEMA.names
+
+    assert result["recordedBy"].isna().all()
+    assert result["issues"].isna().all()
+    assert result["individualCount"].isna().all()
+
+
+@pytest.mark.parametrize(
+    ("source", "expected_error"),
+    [
+        ("search", "Duplicate Search API columns"),
+        ("batch", "Duplicate Batch API columns"),
+        ("common", "Duplicate input column names"),
+    ],
+)
+def test_duplicate_input_columns(
+    search_data,
+    batch_data,
+    source,
+    expected_error,
+):
+    """Reject duplicate column names."""
+
+    dataframe = batch_data if source == "batch" else search_data
+
+    dataframe = pd.concat(
+        [dataframe, dataframe[["gbifID"]]],
+        axis=1,
+    )
+
+    with pytest.raises(
+        GBIFSchemaError,
+        match=expected_error,
+    ):
+        if source == "search":
+            normalize_search(dataframe, TEST_DATE)
+
+        elif source == "batch":
+            normalize_batch(
+                dataframe,
+                TEST_DATE,
+                TEST_DATE,
+                "test-key",
+            )
+
+        else:
+            normalize_occurrences(
+                dataframe,
+                source="gbif_search",
+                start_date=TEST_DATE,
+                end_date=TEST_DATE,
+            )
+
+
+@pytest.mark.parametrize(
+    "column",
+    ["gbifID", "speciesKey"],
+)
+def test_missing_required_values(search_data, column):
+    """Reject missing values in required columns."""
+
+    search_data[column] = search_data[column].astype("Int64")
+    search_data.loc[0, column] = pd.NA
+
+    if column == "gbifID":
+        search_data = search_data.drop(columns=["key"])
+
+    with pytest.raises(
+        GBIFSchemaError,
+        match=f"Missing values in {column}",
+    ):
+        normalize_search(search_data, TEST_DATE)
+
+
+@pytest.mark.parametrize("value", ["", " ", "   "])
+def test_empty_gbif_ids(search_data, value):
+    """Reject empty or whitespace-only GBIF IDs."""
+
+    search_data = search_data.drop(columns=["key"])
+    search_data["gbifID"] = search_data["gbifID"].astype("string")
+    search_data.loc[0, "gbifID"] = value
+
+    with pytest.raises(
+        GBIFSchemaError,
+        match="Empty GBIF IDs",
+    ):
+        normalize_search(search_data, TEST_DATE)
+
+
+@pytest.mark.parametrize(
+    ("column", "value"),
+    [
+        ("speciesKey", "invalid"),
+        ("individualCount", "many"),
+        ("decimalLatitude", "unknown"),
+        ("lastInterpreted", "invalid-date"),
+    ],
+)
+def test_invalid_column_types(batch_data, column, value):
+    """Reject values incompatible with the expected data type."""
+
+    batch_data[column] = value
+
+    with pytest.raises(
+        GBIFSchemaError,
+        match="Failed to cast columns",
+    ):
+        normalize_batch(
+            batch_data,
+            TEST_DATE,
+            TEST_DATE,
+            "test-key",
+        )
+
+
+def test_invalid_arrow_schema(search_data):
+    """Reject data incompatible with the Arrow schema."""
+
+    dataframe = normalize_search(search_data, TEST_DATE)
+
+    dataframe["speciesKey"] = "invalid"
+
+    with pytest.raises(
+        GBIFSchemaError,
+        match="Data does not match the GBIF Arrow schema",
+    ):
+        validate_schema(dataframe)
+
+
 def test_duplicate_ids(search_data):
 
     search_data["gbifID"] = [1001, 1001]
@@ -258,6 +410,17 @@ def test_duplicate_ids(search_data):
         normalize_search(search_data, TEST_DATE)
 
 
+def test_normalize_search_key_only(search_data):
+    """Use key as GBIF ID when gbifID is absent."""
+
+    search_data = search_data.drop(columns=["gbifID"])
+
+    result = normalize_search(search_data, TEST_DATE)
+
+    assert result["gbifID"].tolist() == ["1001", "1002"]
+    assert "key" not in result.columns
+
+
 def test_conflicting_ids(search_data):
 
     search_data["key"] = [9999, 1002]
@@ -267,6 +430,23 @@ def test_conflicting_ids(search_data):
         match="GBIF ID and key do not match",
     ):
         normalize_search(search_data, TEST_DATE)
+
+
+def test_conflicting_issue_columns(batch_data):
+    """Reject ambiguous issue representations."""
+
+    batch_data["issues"] = batch_data["issue"]
+
+    with pytest.raises(
+        GBIFSchemaError,
+        match="Both issue and issues columns exist",
+    ):
+        normalize_batch(
+            batch_data,
+            TEST_DATE,
+            TEST_DATE,
+            "test-key",
+        )
 
 
 def test_invalid_date(batch_data):
@@ -301,6 +481,21 @@ def test_date_outside_range(batch_data):
         )
 
 
+def test_invalid_extraction_date_range(batch_data):
+    """Reject reversed extraction date ranges."""
+
+    with pytest.raises(
+        GBIFSchemaError,
+        match="Invalid extraction date range",
+    ):
+        normalize_batch(
+            batch_data,
+            start_date=date(2025, 6, 16),
+            end_date=TEST_DATE,
+            download_key="test-key",
+        )
+
+
 def test_empty_search():
 
     result = normalize_search(
@@ -325,7 +520,39 @@ def test_empty_batch():
     assert list(result.columns) == GBIF_SCHEMA.names
 
 
+def test_validate_schema_duplicate_columns(search_data):
+    """Reject duplicate columns during schema validation."""
+
+    dataframe = normalize_search(search_data, TEST_DATE)
+
+    dataframe = pd.concat(
+        [dataframe, dataframe[["gbifID"]]],
+        axis=1,
+    )
+
+    with pytest.raises(
+        GBIFSchemaError,
+        match="Duplicate column names detected",
+    ):
+        validate_schema(dataframe)
+
+
+def test_validate_schema_column_order(search_data):
+    """Reject an unexpected column order."""
+
+    dataframe = normalize_search(search_data, TEST_DATE)
+
+    dataframe = dataframe[dataframe.columns[::-1]]
+
+    with pytest.raises(
+        GBIFSchemaError,
+        match="Unexpected columns or column order",
+    ):
+        validate_schema(dataframe)
+
+
 def test_parquet_roundtrip(search_data, tmp_path):
+    """Preserve schema, data types and values in Parquet."""
 
     result = normalize_search(
         search_data,
@@ -346,15 +573,31 @@ def test_parquet_roundtrip(search_data, tmp_path):
         dtype_backend="pyarrow",
     )
 
-    assert len(loaded) == len(result)
-
-    table = (
-        pa.parquet.read_table(path)
-        if hasattr(pa, "parquet")
-        else validate_schema(loaded)
-    )
+    table = pq.read_table(path)
 
     assert table.schema.equals(
         GBIF_SCHEMA,
         check_metadata=False,
     )
+
+    pd.testing.assert_frame_equal(
+        result,
+        loaded,
+    )
+
+
+@pytest.mark.parametrize("download_key", [None, ""])
+def test_missing_batch_download_key(batch_data, download_key):
+    """Require a download key for batch observations."""
+
+    with pytest.raises(
+        GBIFSchemaError,
+        match="A batch download key is required",
+    ):
+        normalize_occurrences(
+            batch_data,
+            source="gbif_batch",
+            start_date=TEST_DATE,
+            end_date=TEST_DATE,
+            download_key=download_key,
+        )

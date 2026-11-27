@@ -1,3 +1,5 @@
+"""Unit tests for orchestrate GBIF occurence ingestion into S3."""
+
 from datetime import date
 from unittest.mock import Mock
 

@@ -295,9 +295,13 @@ def normalize_occurrences(
     dataframe["extracted_at"] = datetime.now(UTC)
     dataframe["download_key"] = download_key
 
-    # Convert and validate schema
-    dataframe = cast_columns(dataframe)
+    # Convert columns
+    try:
+        dataframe = cast_columns(dataframe)
+    except (ValueError, TypeError, OverflowError) as exc:
+        raise GBIFSchemaError("Failed to cast columns to the GBIF schema.") from exc
 
+    # Validate schema
     table = validate_schema(dataframe)
 
     logger.info(

@@ -35,3 +35,9 @@ logs/
 
 # macOS
 .DS_Store
+
+# Test coverage
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml

@@ -28,14 +28,13 @@ from best_bird_pipeline.utils.logger import configure_logging
 
 logger = logging.getLogger(__name__)
 
+
 def parse_args(
     argv: list[str] | None = None,
 ) -> argparse.Namespace:
     """Parse command-line arguments."""
 
-    parser = argparse.ArgumentParser(
-        description="Run the GBIF ingestion pipeline."
-    )
+    parser = argparse.ArgumentParser(description="Run the GBIF ingestion pipeline.")
 
     parser.add_argument(
         "--config",
@@ -81,6 +80,7 @@ def parse_args(
 
     return parser.parse_args(argv)
 
+
 def resolve_run_config(
     args: argparse.Namespace,
 ) -> RunConfig:
@@ -97,6 +97,7 @@ def resolve_run_config(
             config_data[field] = value
 
     return RunConfig.model_validate(config_data)
+
 
 def create_batch_fetcher(
     batch_api: GBIFBatchAPI,
@@ -115,13 +116,12 @@ def create_batch_fetcher(
             taxon_keys=taxon_keys,
         )
 
-        dataframe, _ = batch_api.fetch_download(
-            download_key
-        )
+        dataframe, _ = batch_api.fetch_download(download_key)
 
         return dataframe, download_key
 
     return batch_fetcher
+
 
 def run_pipeline(
     run_config: RunConfig,
@@ -131,33 +131,23 @@ def run_pipeline(
     """Initialize dependencies and execute the pipeline."""
 
     if species_config.country != "DE":
-        raise ValueError(
-            "Currently, only Germany (DE) is supported."
-        )
+        raise ValueError("Currently, only Germany (DE) is supported.")
 
     settings = get_settings()
 
-    scientific_names = [
-        species.scientific_name
-        for species in species_config.species
-    ]
+    scientific_names = [species.scientific_name for species in species_config.species]
 
     storage = S3Storage(
         bucket_name=settings.s3_bucket_name,
         region_name=settings.aws_region,
     )
 
-    prefix = (
-        raw_prefix
-        if raw_prefix is not None
-        else settings.s3_raw_prefix
-    )
+    prefix = raw_prefix if raw_prefix is not None else settings.s3_raw_prefix
 
     if not prefix.strip("/").strip():
         raise ValueError("S3 prefix must not be empty.")
 
     with GBIFClient(settings) as client:
-
         search_api = GBIFSearchAPI(client)
 
         batch_api = GBIFBatchAPI(
@@ -165,9 +155,7 @@ def run_pipeline(
             settings=settings,
         )
 
-        batch_fetcher = create_batch_fetcher(
-            batch_api
-        )
+        batch_fetcher = create_batch_fetcher(batch_api)
 
         pipeline = GBIFIngestionPipeline(
             search_api=search_api,
@@ -185,6 +173,7 @@ def run_pipeline(
 
     return result
 
+
 def main(
     argv: list[str] | None = None,
 ) -> int:
@@ -197,9 +186,7 @@ def main(
     try:
         run_config = resolve_run_config(args)
 
-        species_config = load_species_config(
-            args.species_config
-        )
+        species_config = load_species_config(args.species_config)
 
         logger.info(
             "Starting GBIF ingestion: %s to %s",

@@ -158,9 +158,7 @@ def test_parquet_with_list_column(storage):
                     [],
                     None,
                 ],
-                dtype=pd.ArrowDtype(
-                    pa.list_(pa.string())
-                ),
+                dtype=pd.ArrowDtype(pa.list_(pa.string())),
             ),
         }
     ).convert_dtypes(dtype_backend="pyarrow")
