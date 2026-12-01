@@ -9,6 +9,9 @@ authors = [
 requires-python = ">=3.13"
 dependencies = [
     "boto3>=1.44.12",
+    "dbt-duckdb>=1.11.1",
+    "duckdb>=2.0.1",
+    "geopandas>=1.2.0",
     "pandas>=3.1.1",
     "pyarrow>=26.0.1",
     "pydantic-settings>=2.16.3",
@@ -20,6 +23,7 @@ dependencies = [
 best-bird-pipeline = "best_bird_pipeline:main"
 ingest-gbif = "best_bird_pipeline.cli:main"
 monitor-gbif = "best_bird_pipeline.monitoring_cli:main"
+ingest-weather = "best_bird_pipeline.weather_cli:main"
 
 [build-system]
 requires = ["uv_build>=0.12.5,<0.13.0"]
@@ -28,6 +32,8 @@ build-backend = "uv_build"
 [dependency-groups]
 dev = [
     "boto3-stubs[s3]>=1.44.12",
+    "ipykernel>=7.4.0",
+    "ipywidgets>=8.1.9",
     "matplotlib>=3.11.2",
     "moto[s3]>=5.2.6",
     "pytest>=9.2.0",

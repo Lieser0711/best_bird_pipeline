@@ -1,0 +1,127 @@
+version: 2
+
+models:
+  - name: mart_find_bird
+    description: >
+      Monthly bird species observation metrics
+      for spatial and seasonal birdwatching recommendations.
+      Grain: one row per species, grid cell and calendar
+      month with at least one observation of that species.
+
+    columns:
+      - name: species_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_species')
+                field: species_key
+
+      - name: grid_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_grid')
+                field: grid_id
+
+      - name: month_start
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date
+
+      - name: scientific_name
+        data_tests:
+          - not_null
+
+      - name: common_name_de
+        data_tests:
+          - not_null
+
+      - name: observation_count
+        description: >
+          Number of observations of the selected species
+          within the grid cell and calendar month.
+        data_tests:
+          - not_null
+
+      - name: individual_count_sum
+        description: >
+          Sum of reported individual counts.
+          NULL if all individual counts are missing.
+
+      - name: individual_count_valid_n
+        data_tests:
+          - not_null
+
+      - name: mean_individual_count
+        description: >
+          Mean reported individual count across
+          observations with a valid individual count.
+
+      - name: individual_count_coverage
+        description: >
+          Share of observations with a valid
+          individual count.
+        data_tests:
+          - not_null
+
+      - name: relative_observation_share
+        description: >
+          Share of observations of the selected species
+          among observations of all configured species
+          within the grid cell and month.
+        data_tests:
+          - not_null
+
+      - name: relative_individual_share
+        description: >
+          Share of reported individuals of the selected
+          species among all reported individuals.
+
+      - name: observation_days
+        data_tests:
+          - not_null
+
+      - name: observation_day_share
+        description: >
+          Share of calendar days with at least one
+          observation of the selected species.
+        data_tests:
+          - not_null
+
+      - name: active_day_detection_share
+        description: >
+          Share of active observation days with at least
+          one observation of the selected species.
+          Not an estimated detection probability.
+        data_tests:
+          - not_null
+
+      - name: total_observations
+        description: >
+          Total observations across all configured species
+          within the grid cell and month.
+          Non-additive across species.
+        data_tests:
+          - not_null
+
+      - name: total_individual_count_sum
+        description: >
+          Total reported individuals across all configured
+          species. Non-additive across species.
+
+      - name: total_individual_count_valid_n
+        data_tests:
+          - not_null
+
+      - name: active_observation_days
+        data_tests:
+          - not_null
+
+      - name: days_in_month
+        data_tests:
+          - not_null

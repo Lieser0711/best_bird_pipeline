@@ -41,3 +41,19 @@ logs/
 .coverage.*
 htmlcov/
 coverage.xml
+
+# Local DuckDB databases
+*.duckdb
+*.duckdb.wal
+
+# dbt generated files
+dbt/target/
+dbt/dbt_packages/
+dbt/logs/
+dbt/.user.yml
+
+# Local data
+data/
+
+# dbt logs generated from project root
+/logs/

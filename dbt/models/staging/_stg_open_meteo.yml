@@ -1,0 +1,74 @@
+version: 2
+
+models:
+  - name: stg_open_meteo__daily
+
+    description: >
+      Standardized daily weather data for EEA
+      grid cells. One row per grid and date.
+
+    columns:
+      - name: grid_id
+        data_tests:
+          - not_null
+
+      - name: weather_date
+        data_tests:
+          - not_null
+
+      - name: requested_latitude
+        data_tests:
+          - not_null
+
+      - name: requested_longitude
+        data_tests:
+          - not_null
+
+      - name: weather_latitude
+        data_tests:
+          - not_null
+
+      - name: weather_longitude
+        data_tests:
+          - not_null
+
+      - name: weather_model
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['era5']
+
+      - name: timezone
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['Europe/Berlin']
+
+      - name: extraction_source
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['open_meteo_archive']
+
+      - name: extracted_at
+        data_tests:
+          - not_null
+
+      - name: has_temperature
+        data_tests:
+          - not_null
+
+      - name: has_precipitation
+        data_tests:
+          - not_null
+
+      - name: has_wind_speed
+        data_tests:
+          - not_null
+
+      - name: is_weather_complete
+        data_tests:
+          - not_null

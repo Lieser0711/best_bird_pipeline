@@ -1,0 +1,125 @@
+version: 2
+
+models:
+  - name: stg_gbif__observations
+    description: >
+      Standardized GBIF observations with data quality flags.
+      All source records are retained, including rejected records.
+
+    columns:
+      - name: gbif_id
+        description: GBIF occurrence identifier.
+
+      - name: species_key
+        description: GBIF species identifier.
+
+      - name: observation_date
+        description: Date of the bird observation.
+
+      - name: is_valid
+        description: Whether the observation passed validation.
+        data_tests:
+          - not_null
+
+      - name: has_invalid_individual_count
+        description: Whether the original individual count was negative.
+        data_tests:
+          - not_null
+
+      - name: rejection_reason
+        description: Primary reason for rejecting an observation.
+
+
+  - name: stg_gbif__observations_valid
+    description: >
+      Validated and deduplicated GBIF observations
+      ready for further processing.
+
+    columns:
+      - name: gbif_id
+        data_tests:
+          - not_null
+          - unique
+
+      - name: species_key
+        data_tests:
+          - not_null
+
+      - name: observation_date
+        data_tests:
+          - not_null
+
+      - name: latitude
+        data_tests:
+          - not_null
+
+      - name: longitude
+        data_tests:
+          - not_null
+
+      - name: individual_count
+        description: >
+          Reported number of individuals.
+          NULL indicates an unknown or invalid count.
+
+
+  - name: stg_gbif__observations_rejected
+    description: >
+      GBIF observations excluded from further processing
+      due to data quality issues or duplicate identifiers.
+
+    columns:
+      - name: rejection_reason
+        data_tests:
+          - not_null
+
+          - accepted_values:
+              arguments:
+                values:
+                  - missing_gbif_id
+                  - missing_species_key
+                  - missing_observation_date
+                  - missing_coordinates
+                  - invalid_coordinates
+                  - invalid_coordinate_uncertainty
+                  - coordinate_uncertainty_exceeded
+                  - duplicate_gbif_id
+
+
+  - name: stg_gbif__species
+    description: >
+      Standardized taxonomy reference data
+      for the configured bird species.
+
+    columns:
+      - name: species_key
+        data_tests:
+          - not_null
+          - unique
+
+      - name: scientific_name
+        data_tests:
+          - not_null
+          - unique
+
+      - name: common_name_de
+        data_tests:
+          - not_null
+
+      - name: taxonomic_class
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['Aves']
+
+      - name: taxon_rank
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['SPECIES']
+
+      - name: reference_extracted_at
+        data_tests:
+          - not_null

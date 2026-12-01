@@ -1,0 +1,45 @@
+version: 2
+
+models:
+  - name: stg_eea__reference_grid
+    description: >
+      Standardized EEA 10 km reference grid cells
+      intersecting Germany.
+      Geometries are stored in EPSG:3035.
+
+    columns:
+      - name: grid_id
+        description: Original EEA grid cell identifier.
+        data_tests:
+          - not_null
+          - unique
+
+      - name: geometry
+        description: Grid cell polygon in EPSG:3035.
+        data_tests:
+          - not_null
+
+      - name: centroid_x
+        description: Projected centroid x coordinate in meters.
+        data_tests:
+          - not_null
+
+      - name: centroid_y
+        description: Projected centroid y coordinate in meters.
+        data_tests:
+          - not_null
+
+      - name: centroid_latitude
+        description: Grid centroid latitude in WGS84.
+        data_tests:
+          - not_null
+
+      - name: centroid_longitude
+        description: Grid centroid longitude in WGS84.
+        data_tests:
+          - not_null
+
+      - name: area_km2
+        description: Grid cell area in square kilometers.
+        data_tests:
+          - not_null

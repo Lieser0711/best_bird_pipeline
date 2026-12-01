@@ -89,6 +89,22 @@
                 "sandbox/monitoring_debug",
                 "--overwrite"
             ]
+        },
+        {
+            "name": "Weather Ingestion - Sandbox",
+            "type": "debugpy",
+            "request": "launch",
+            "module": "best_bird_pipeline.weather_cli",
+            "cwd": "${workspaceFolder}",
+            "console": "integratedTerminal",
+            "justMyCode": true,
+            "args": [
+                "--start-date", "2025-06-01",
+                "--end-date", "2025-06-30",
+                "--raw-prefix", "sandbox/weather_debug",
+                "--max-grids", "5",
+                "--overwrite"
+            ]
         }
     ]
 }

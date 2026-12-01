@@ -1,5 +1,7 @@
 """Application settings and pipeline configuration."""
 
+import json
+from calendar import monthrange
 from datetime import date
 from functools import lru_cache
 from pathlib import Path
@@ -9,6 +11,7 @@ from pydantic import (
     BaseModel,
     Field,
     SecretStr,
+    field_validator,
     model_validator,
 )
 from pydantic_settings import (
@@ -16,12 +19,14 @@ from pydantic_settings import (
     SettingsConfigDict,
 )
 
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+
 
 class Settings(BaseSettings):
     """Technical application settings."""
 
     model_config = SettingsConfigDict(
-        env_file=".env",
+        env_file=PROJECT_ROOT / ".env",
         env_file_encoding="utf-8",
         extra="ignore",
     )
@@ -30,6 +35,7 @@ class Settings(BaseSettings):
     s3_bucket_name: str
     s3_raw_prefix: str = "raw"
     s3_monitoring_prefix: str = "monitoring"
+    s3_reference_prefix: str = "reference"
 
     gbif_username: str | None = None
     gbif_password: SecretStr | None = None
@@ -51,6 +57,42 @@ class Settings(BaseSettings):
     )
 
     log_level: str = "INFO"
+
+    duckdb_path: Path = PROJECT_ROOT / "data" / "birdwatching.duckdb"
+
+    eea_grid_path: Path = (
+        PROJECT_ROOT / "data" / "reference" / "eea" / "eea_grid_10km_de.parquet"
+    )
+
+    species_reference_path: Path = (
+        PROJECT_ROOT / "data" / "reference" / "gbif" / "species_reference.parquet"
+    )
+
+    @field_validator(
+        "duckdb_path",
+        "eea_grid_path",
+        "species_reference_path",
+    )
+    @classmethod
+    def resolve_path(cls, value: Path) -> Path:
+        if not value.is_absolute():
+            return (PROJECT_ROOT / value).resolve()
+
+        return value
+
+    open_meteo_base_url: str = "https://archive-api.open-meteo.com/v1"
+
+    open_meteo_model: str = "era5"
+    open_meteo_timezone: str = "Europe/Berlin"
+    open_meteo_batch_size: int = Field(
+        default=20,
+        ge=1,
+        le=100,
+    )
+    open_meteo_request_interval_seconds: float = Field(
+        default=2.0,
+        ge=0,
+    )
 
 
 class Species(BaseModel):
@@ -113,6 +155,33 @@ class RunConfig(BaseModel):
         return self
 
 
+class WeatherRunConfig(BaseModel):
+    """Configuration for a weather ingestion run."""
+
+    start_date: date
+    end_date: date
+    overwrite: bool = False
+
+    @model_validator(mode="after")
+    def validate_date_range(self) -> Self:
+
+        if self.start_date > self.end_date:
+            raise ValueError("Start date must not exceed end date.")
+
+        if self.start_date.day != 1:
+            raise ValueError("Start date must be the first day of a month.")
+
+        last_day = monthrange(
+            self.end_date.year,
+            self.end_date.month,
+        )[1]
+
+        if self.end_date.day != last_day:
+            raise ValueError("End date must be the last day of a month.")
+
+        return self
+
+
 @lru_cache(maxsize=1)
 def get_settings() -> Settings:
     """Load and cache application settings."""
@@ -138,3 +207,17 @@ def load_monitoring_config(
     """Load and validate monitoring configuration."""
 
     return MonitoringConfig.model_validate_json(path.read_text(encoding="utf-8"))
+
+
+def load_weather_config(
+    path: Path,
+) -> WeatherRunConfig:
+    """Load weather run configuration from JSON."""
+
+    with path.open(
+        "r",
+        encoding="utf-8",
+    ) as file:
+        data = json.load(file)
+
+    return WeatherRunConfig.model_validate(data)

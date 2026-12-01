@@ -1,0 +1,233 @@
+version: 2
+
+models:
+  - name: dim_grid
+    description: >
+      Spatial dimension containing EEA 10 km reference
+      grid cells intersecting Germany.
+      Grain: one row per grid cell.
+
+    columns:
+      - name: grid_id
+        description: Primary identifier of the grid cell.
+        data_tests:
+          - not_null
+          - unique
+
+      - name: geometry
+        description: Grid cell geometry in EPSG:3035.
+        data_tests:
+          - not_null
+
+      - name: centroid_x
+        description: Projected centroid x coordinate.
+
+      - name: centroid_y
+        description: Projected centroid y coordinate.
+
+      - name: centroid_latitude
+        description: Centroid latitude in WGS84.
+        data_tests:
+          - not_null
+
+      - name: centroid_longitude
+        description: Centroid longitude in WGS84.
+        data_tests:
+          - not_null
+
+      - name: area_km2
+        description: Total area of the grid cell.
+        data_tests:
+          - not_null
+
+
+  - name: dim_date
+    description: >
+      Continuous calendar dimension with daily,
+      monthly and ISO weekly attributes.
+      Grain: one row per calendar day.
+
+    columns:
+      - name: date_id
+        description: Date identifier in YYYYMMDD format.
+        data_tests:
+          - not_null
+          - unique
+
+      - name: date
+        description: Calendar date.
+        data_tests:
+          - not_null
+          - unique
+
+      - name: year
+        data_tests:
+          - not_null
+
+      - name: month
+        data_tests:
+          - not_null
+
+      - name: iso_year
+        data_tests:
+          - not_null
+
+      - name: iso_week
+        data_tests:
+          - not_null
+
+      - name: year_month
+        data_tests:
+          - not_null
+
+      - name: year_week
+        data_tests:
+          - not_null
+
+      - name: is_weekend
+        data_tests:
+          - not_null
+
+      - name: season
+        data_tests:
+          - not_null
+
+          - accepted_values:
+              arguments:
+                values:
+                  - winter
+                  - spring
+                  - summer
+                  - autumn
+
+
+  - name: dim_species
+    description: >
+      Bird species dimension containing taxonomy
+      and German common names.
+      Grain: one row per species.
+
+    columns:
+      - name: species_key
+        description: Original GBIF species identifier.
+        data_tests:
+          - not_null
+          - unique
+
+      - name: scientific_name
+        data_tests:
+          - not_null
+          - unique
+
+      - name: common_name_de
+        data_tests:
+          - not_null
+
+  
+  - name: fact_observation
+    description: >
+      Validated GBIF bird observations enriched with
+      species, date and spatial dimension identifiers.
+      Grain: one row per unique GBIF observation.
+
+    columns:
+      - name: gbif_id
+        description: Unique GBIF occurrence identifier.
+        data_tests:
+          - not_null
+          - unique
+
+      - name: species_key
+        description: Foreign key to dim_species.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_species')
+                field: species_key
+
+      - name: date_id
+        description: Foreign key to dim_date.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_id
+
+      - name: grid_id
+        description: >
+          Foreign key to dim_grid.
+          NULL if no spatial assignment was possible.
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_grid')
+                field: grid_id
+
+      - name: observation_date
+        data_tests:
+          - not_null
+
+      - name: observation_geometry
+        data_tests:
+          - not_null
+
+      - name: individual_count
+        description: >
+          Reported number of individuals.
+          NULL indicates an unknown or invalid count.
+
+      - name: grid_match_count
+        data_tests:
+          - not_null
+
+      - name: grid_assignment_status
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values:
+                  - matched
+                  - multiple_matches
+                  - unmatched
+
+
+  - name: fact_weather_daily
+
+    description: >
+      Daily historical weather measurements for EEA
+      10 km grid cells. Grain: grid_id and date_id.
+
+    columns:
+      - name: grid_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_grid')
+                field: grid_id
+
+      - name: date_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_id
+
+      - name: weather_date
+        data_tests:
+          - not_null
+
+      - name: is_weather_complete
+        data_tests:
+          - not_null
+
+      - name: weather_model
+        data_tests:
+          - not_null
+
+      - name: extracted_at
+        data_tests:
+          - not_null

@@ -1,0 +1,22 @@
+best_bird_pipeline:
+  target: dev
+
+  outputs:
+    dev:
+      type: duckdb
+
+      path: "{{ env_var('DUCKDB_PATH') }}"
+
+      schema: main
+      threads: 4
+
+      extensions:
+        - httpfs
+        - aws
+        - spatial
+
+      secrets:
+        - name: aws_credentials
+          type: s3
+          provider: credential_chain
+          region: "{{ env_var('AWS_REGION', 'eu-central-1') }}"

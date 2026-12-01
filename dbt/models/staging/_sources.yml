@@ -1,0 +1,62 @@
+version: 2
+
+sources:
+  - name: gbif
+    description: GBIF bird observation and taxonomy data.
+
+    tables:
+      - name: observations
+        description: GBIF observations stored as Parquet in S3.
+
+        config:
+          meta:
+            external_location: >
+              read_parquet(
+                's3://{{ env_var("S3_BUCKET_NAME") }}/{{ env_var("S3_RAW_PREFIX", "raw") }}/gbif/year=2025/month=06/*.parquet',
+                hive_partitioning = false
+              )
+
+      - name: species
+        description: Local reference data for selected bird species.
+
+        config:
+          meta:
+            external_location: >
+              read_parquet(
+                '{{ env_var("SPECIES_REFERENCE_PATH") }}'
+              )
+
+  - name: eea
+    description: European Environment Agency reference grid.
+
+    tables:
+      - name: reference_grid
+        description: EEA 10 km reference grid for Germany.
+
+        config:
+          meta:
+            external_location: >
+              read_parquet(
+                '{{ env_var("EEA_GRID_PATH") }}'
+              )
+
+  
+  - name: open_meteo
+    description: >
+      Historical daily weather data extracted
+      from the Open-Meteo Archive API.
+
+    tables:
+      - name: daily
+
+        description: >
+          Raw daily weather observations for EEA
+          10 km grid cells, stored as Parquet in S3.
+
+        config:
+          meta:
+            external_location: >
+              read_parquet(
+                's3://{{ env_var("S3_BUCKET_NAME") }}/{{ env_var("S3_RAW_PREFIX", "raw") }}/weather/year=2025/month=06/*.parquet',
+                hive_partitioning = false
+              )

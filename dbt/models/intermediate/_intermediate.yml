@@ -1,0 +1,90 @@
+version: 2
+
+models:
+  - name: int_species_grid_daily
+    description: >
+      Daily bird observation aggregates by species
+      and spatial grid cell.
+      Grain: one row per species, grid cell and
+      observation day with at least one observation.
+
+    columns:
+      - name: species_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_species')
+                field: species_key
+
+      - name: grid_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_grid')
+                field: grid_id
+
+      - name: date_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_id
+
+      - name: observation_count
+        description: Number of GBIF observations.
+        data_tests:
+          - not_null
+
+      - name: individual_count_sum
+        description: >
+          Sum of reported individual counts.
+          NULL if all individual counts are missing.
+
+      - name: individual_count_valid_n
+        description: >
+          Number of observations with a valid
+          individual count.
+        data_tests:
+          - not_null
+
+  - name: int_observation_activity_daily
+    description: >
+      Daily observation activity across all selected
+      bird species.
+      Grain: one row per grid cell and observation
+      day with at least one observation.
+
+    columns:
+      - name: grid_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_grid')
+                field: grid_id
+
+      - name: date_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_id
+
+      - name: total_observations
+        data_tests:
+          - not_null
+
+      - name: unique_species
+        data_tests:
+          - not_null
+
+      - name: individual_count_sum
+        description: Sum of reported individual counts.
+
+      - name: individual_count_valid_n
+        data_tests:
+          - not_null

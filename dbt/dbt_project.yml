@@ -1,0 +1,36 @@
+name: best_bird_pipeline
+version: "1.0.0"
+config-version: 2
+
+profile: best_bird_pipeline
+
+vars:
+  date_dimension_start: "2015-01-01"
+  date_dimension_end: "2030-12-31"
+
+  gbif_start_date: "2025-06-01"
+  gbif_end_date: "2025-06-30"
+
+model-paths: ["models"]
+test-paths: ["tests"]
+macro-paths: ["macros"]
+
+target-path: "target"
+
+clean-targets:
+  - "target"
+  - "dbt_packages"
+
+models:
+  best_bird_pipeline:
+    staging:
+      +materialized: table
+
+    core:
+      +materialized: table
+
+    intermediate:
+      +materialized: table
+
+    marts:
+      +materialized: table
