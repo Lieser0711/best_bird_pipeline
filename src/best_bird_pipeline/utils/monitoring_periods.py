@@ -20,14 +20,9 @@ def build_daily_periods(
         raise ValueError("Lookback days must be positive.")
 
     end_date = snapshot_date - timedelta(days=1)
-    start_date = snapshot_date - timedelta(
-        days=lookback_days
-    )
+    start_date = snapshot_date - timedelta(days=lookback_days)
 
-    return [
-        (day, day)
-        for day in iter_dates(start_date, end_date)
-    ]
+    return [(day, day) for day in iter_dates(start_date, end_date)]
 
 
 def build_monthly_periods(
@@ -37,9 +32,7 @@ def build_monthly_periods(
     """Build complete calendar months before the snapshot."""
 
     if history_start.day != 1:
-        raise ValueError(
-            "History start must be the first day of a month."
-        )
+        raise ValueError("History start must be the first day of a month.")
 
     current_month_start = snapshot_date.replace(day=1)
 
@@ -48,7 +41,4 @@ def build_monthly_periods(
     if history_start > end_date:
         return []
 
-    return list(
-        iter_month_ranges(history_start, end_date)
-    )
-
+    return list(iter_month_ranges(history_start, end_date))

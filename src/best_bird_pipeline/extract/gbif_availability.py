@@ -46,9 +46,7 @@ class GBIFAvailabilityAPI:
         """Build parameters for a dataset facet request."""
 
         if start_date > end_date:
-            raise ValueError(
-                "Start date must not be after end date."
-            )
+            raise ValueError("Start date must not be after end date.")
 
         if not taxon_keys:
             raise ValueError("Taxon keys must not be empty.")
@@ -87,9 +85,7 @@ class GBIFAvailabilityAPI:
         if response["count"] == 0:
             return []
 
-        raise GBIFAvailabilityError(
-            "Dataset facet missing from GBIF response."
-        )
+        raise GBIFAvailabilityError("Dataset facet missing from GBIF response.")
 
     def fetch_availability(
         self,
@@ -133,36 +129,30 @@ class GBIFAvailabilityAPI:
                 observation_count = entry["count"]
 
                 if dataset_key in seen_datasets:
-                    raise GBIFAvailabilityError(
-                        f"Duplicate dataset: {dataset_key}"
-                    )
+                    raise GBIFAvailabilityError(f"Duplicate dataset: {dataset_key}")
 
-                if (
-                    not isinstance(observation_count, int)
-                    or observation_count < 0
-                ):
+                if not isinstance(observation_count, int) or observation_count < 0:
                     raise GBIFAvailabilityError(
                         f"Invalid count for dataset: {dataset_key}"
                     )
 
                 seen_datasets.add(dataset_key)
 
-                records.append({
-                    "period_start": start_date,
-                    "period_end": end_date,
-                    "dataset_key": dataset_key,
-                    "observation_count": observation_count,
-                })
+                records.append(
+                    {
+                        "period_start": start_date,
+                        "period_end": end_date,
+                        "dataset_key": dataset_key,
+                        "observation_count": observation_count,
+                    }
+                )
 
             if len(dataset_counts) < FACET_LIMIT:
                 break
 
             facet_offset += len(dataset_counts)
 
-        actual_count = sum(
-            record["observation_count"]
-            for record in records
-        )
+        actual_count = sum(record["observation_count"] for record in records)
 
         if actual_count != expected_count:
             raise GBIFAvailabilityError(
@@ -176,8 +166,7 @@ class GBIFAvailabilityAPI:
         )
 
         logger.info(
-            "Retrieved availability for %s to %s: "
-            "%d observations across %d datasets.",
+            "Retrieved availability for %s to %s: %d observations across %d datasets.",
             start_date,
             end_date,
             actual_count,
@@ -185,5 +174,3 @@ class GBIFAvailabilityAPI:
         )
 
         return dataframe
-
-

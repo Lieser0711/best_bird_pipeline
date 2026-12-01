@@ -28,10 +28,7 @@ def test_build_daily_periods():
         date(2026, 11, 26),
     )
 
-    assert all(
-        start == end
-        for start, end in periods
-    )
+    assert all(start == end for start, end in periods)
 
 
 def test_single_daily_period():
@@ -40,9 +37,7 @@ def test_single_daily_period():
         lookback_days=1,
     )
 
-    assert periods == [
-        (date(2026, 11, 26), date(2026, 11, 26))
-    ]
+    assert periods == [(date(2026, 11, 26), date(2026, 11, 26))]
 
 
 @pytest.mark.parametrize("lookback_days", [0, -1])
@@ -95,9 +90,7 @@ def test_monthly_periods_leap_year():
         history_start=date(2024, 2, 1),
     )
 
-    assert periods == [
-        (date(2024, 2, 1), date(2024, 2, 29))
-    ]
+    assert periods == [(date(2024, 2, 1), date(2024, 2, 29))]
 
 
 def test_monthly_periods_non_leap_year():
@@ -106,9 +99,7 @@ def test_monthly_periods_non_leap_year():
         history_start=date(2025, 2, 1),
     )
 
-    assert periods == [
-        (date(2025, 2, 1), date(2025, 2, 28))
-    ]
+    assert periods == [(date(2025, 2, 1), date(2025, 2, 28))]
 
 
 def test_monthly_periods_cross_year():
@@ -117,9 +108,7 @@ def test_monthly_periods_cross_year():
         history_start=date(2025, 12, 1),
     )
 
-    assert periods == [
-        (date(2025, 12, 1), date(2025, 12, 31))
-    ]
+    assert periods == [(date(2025, 12, 1), date(2025, 12, 31))]
 
 
 def test_no_complete_months():
@@ -140,5 +129,3 @@ def test_invalid_history_start():
             snapshot_date=date(2026, 11, 27),
             history_start=date(2025, 1, 15),
         )
-
-
