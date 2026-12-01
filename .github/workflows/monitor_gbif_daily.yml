@@ -1,0 +1,83 @@
+name: GBIF Daily Availability Monitoring
+
+on:
+  schedule:
+    - cron: "15 6 * * *"
+
+  workflow_dispatch:
+    inputs:
+      overwrite:
+        description: Overwrite today's monitoring snapshot
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: gbif-monitoring-daily
+  cancel-in-progress: false
+
+jobs:
+  monitor-daily:
+    name: Collect Daily Availability Snapshot
+
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    env:
+      AWS_REGION: ${{ vars.AWS_REGION }}
+      S3_BUCKET_NAME: ${{ vars.S3_BUCKET_NAME }}
+      S3_MONITORING_PREFIX: monitoring
+      LOG_LEVEL: INFO
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+
+      - name: Set up Python
+        run: uv python install 3.13
+
+      - name: Install dependencies
+        run: uv sync --locked --no-dev
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_PIPELINE_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+          role-session-name: github-gbif-daily
+
+      - name: Verify AWS identity
+        run: aws sts get-caller-identity
+
+      - name: Run daily monitoring
+        env:
+          OVERWRITE: ${{ inputs.overwrite }}
+        run: |
+          if [ "$OVERWRITE" = "true" ]; then
+            OVERWRITE_FLAG="--overwrite"
+          else
+            OVERWRITE_FLAG="--no-overwrite"
+          fi
+
+          uv run --locked --no-dev monitor-gbif \
+            --granularity daily \
+            --lookback-days 30 \
+            "$OVERWRITE_FLAG"
+
+      - name: Upload pipeline logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gbif-daily-monitoring-logs
+          path: logs/
+          retention-days: 14
+          if-no-files-found: ignore
