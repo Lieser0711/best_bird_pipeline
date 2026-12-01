@@ -22,6 +22,8 @@ END_DATE = date(2025, 6, 3)
 def settings():
 
     return Settings(
+        _env_file=None,
+        s3_bucket_name="test-bucket",
         open_meteo_model="era5",
         open_meteo_timezone="Europe/Berlin",
         open_meteo_batch_size=20,

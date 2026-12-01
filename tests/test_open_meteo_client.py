@@ -18,6 +18,8 @@ ARCHIVE_URL = f"{BASE_URL}/archive"
 def settings():
 
     return Settings(
+        _env_file=None,
+        s3_bucket_name="test-bucket",
         open_meteo_base_url=BASE_URL,
         http_timeout_seconds=10,
         http_max_retries=3,
