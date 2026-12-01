@@ -1,0 +1,90 @@
+name: GBIF Monthly Availability Monitoring
+
+on:
+  schedule:
+    - cron: "15 7 1 * *"
+
+  workflow_dispatch:
+    inputs:
+      history_start:
+        description: First observation month (YYYY-MM-DD)
+        required: true
+        default: "2015-01-01"
+        type: string
+
+      overwrite:
+        description: Overwrite today's monitoring snapshot
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: gbif-monitoring-monthly
+  cancel-in-progress: false
+
+jobs:
+  monitor-monthly:
+    name: Collect Monthly Availability Snapshot
+
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    env:
+      AWS_REGION: ${{ vars.AWS_REGION }}
+      S3_BUCKET_NAME: ${{ vars.S3_BUCKET_NAME }}
+      S3_MONITORING_PREFIX: monitoring
+      LOG_LEVEL: INFO
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+
+      - name: Set up Python
+        run: uv python install 3.13
+
+      - name: Install dependencies
+        run: uv sync --locked --no-dev
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_PIPELINE_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+          role-session-name: github-gbif-monthly
+
+      - name: Verify AWS identity
+        run: aws sts get-caller-identity
+
+      - name: Run monthly monitoring
+        env:
+          HISTORY_START: ${{ inputs.history_start || '2015-01-01' }}
+          OVERWRITE: ${{ inputs.overwrite }}
+        run: |
+          if [ "$OVERWRITE" = "true" ]; then
+            OVERWRITE_FLAG="--overwrite"
+          else
+            OVERWRITE_FLAG="--no-overwrite"
+          fi
+
+          uv run --locked --no-dev monitor-gbif \
+            --granularity monthly \
+            --history-start "$HISTORY_START" \
+            "$OVERWRITE_FLAG"
+
+      - name: Upload pipeline logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gbif-monthly-monitoring-logs
+          path: logs/
+          retention-days: 14
+          if-no-files-found: ignore
