@@ -1,0 +1,6 @@
+{
+    "granularity": "daily",
+    "lookback_days": 30,
+    "history_start": "2025-01-01",
+    "overwrite": false
+}

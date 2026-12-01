@@ -3,6 +3,7 @@
 from datetime import date
 from functools import lru_cache
 from pathlib import Path
+from typing import Literal, Self
 
 from pydantic import (
     BaseModel,
@@ -28,6 +29,7 @@ class Settings(BaseSettings):
     aws_region: str = "eu-central-1"
     s3_bucket_name: str
     s3_raw_prefix: str = "raw"
+    s3_monitoring_prefix: str = "monitoring"
 
     gbif_username: str | None = None
     gbif_password: SecretStr | None = None
@@ -70,6 +72,30 @@ class SpeciesConfig(BaseModel):
     species: list[Species] = Field(min_length=1)
 
 
+class MonitoringConfig(BaseModel):
+    """Configuration for GBIF availability monitoring."""
+
+    granularity: Literal["daily", "monthly"] = "daily"
+
+    lookback_days: int = Field(
+        default=30,
+        ge=1,
+    )
+
+    history_start: date = date(2025, 1, 1)
+
+    overwrite: bool = False
+
+    @model_validator(mode="after")
+    def validate_history_start(self) -> Self:
+        """Ensure that history starts at a month boundary."""
+
+        if self.history_start.day != 1:
+            raise ValueError("History start must be the first day of a month.")
+
+        return self
+
+
 class RunConfig(BaseModel):
     """Parameters for a single pipeline run."""
 
@@ -104,3 +130,11 @@ def load_run_config(path: Path) -> RunConfig:
     """Load pipeline parameters from a JSON file."""
 
     return RunConfig.model_validate_json(path.read_text(encoding="utf-8"))
+
+
+def load_monitoring_config(
+    path: Path,
+) -> MonitoringConfig:
+    """Load and validate monitoring configuration."""
+
+    return MonitoringConfig.model_validate_json(path.read_text(encoding="utf-8"))

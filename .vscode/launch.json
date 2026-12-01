@@ -53,6 +53,42 @@
                 "sandbox/debug",
                 "--overwrite"
             ]
+        },
+        {
+            "name": "GBIF Monitoring: Daily",
+            "type": "debugpy",
+            "request": "launch",
+            "module": "best_bird_pipeline.monitoring_cli",
+            "cwd": "${workspaceFolder}",
+            "console": "integratedTerminal",
+            "justMyCode": true,
+            "args": [
+                "--granularity",
+                "daily",
+                "--lookback-days",
+                "3",
+                "--monitoring-prefix",
+                "sandbox/monitoring_debug",
+                "--overwrite"
+            ]
+        },
+        {
+            "name": "GBIF Monitoring: Monthly",
+            "type": "debugpy",
+            "request": "launch",
+            "module": "best_bird_pipeline.monitoring_cli",
+            "cwd": "${workspaceFolder}",
+            "console": "integratedTerminal",
+            "justMyCode": true,
+            "args": [
+                "--granularity",
+                "monthly",
+                "--history-start",
+                "2026-09-01",
+                "--monitoring-prefix",
+                "sandbox/monitoring_debug",
+                "--overwrite"
+            ]
         }
     ]
 }

@@ -1,8 +1,16 @@
-
 name: Test AWS OIDC Connection
 
 on:
   workflow_dispatch:
+    inputs:
+      role:
+        description: AWS IAM role to test
+        required: true
+        default: pipeline
+        type: choice
+        options:
+          - terraform
+          - pipeline
 
 permissions:
   id-token: write
@@ -44,11 +52,11 @@ jobs:
           print("OIDC subject:", claims.get("sub"))
           print("OIDC audience:", claims.get("aud"))
           PY
-        
+
       - name: Configure AWS Credentials
         uses: aws-actions/configure-aws-credentials@v4
         with:
-          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          role-to-assume: ${{ inputs.role == 'terraform' && vars.AWS_ROLE_ARN || vars.AWS_PIPELINE_ROLE_ARN }}
           aws-region: eu-central-1
           retry-max-attempts: 1
           action-timeout-s: 30
