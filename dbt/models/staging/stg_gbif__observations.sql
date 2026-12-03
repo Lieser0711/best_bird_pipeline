@@ -1,4 +1,13 @@
--- depends_on: {{ source('gbif', 'observations') }}
+{{
+    config(
+        materialized='incremental',
+        incremental_strategy='append',
+        on_schema_change='fail',
+        pre_hook="{{ delete_gbif_period() }}"
+    )
+}}
+
+{% set gbif_source = source('gbif', 'observations') %}
 
 WITH source_data AS (
 

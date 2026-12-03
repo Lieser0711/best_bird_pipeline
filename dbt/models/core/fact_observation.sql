@@ -1,3 +1,12 @@
+{{
+    config(
+        materialized='incremental',
+        incremental_strategy='append',
+        on_schema_change='fail',
+        pre_hook="{{ delete_gbif_period() }}"
+    )
+}}
+
 WITH observations AS (
 
     SELECT
@@ -19,6 +28,14 @@ WITH observations AS (
         download_key
 
     FROM {{ ref('stg_gbif__observations_valid') }}
+
+    {% if is_incremental() %}
+
+    WHERE observation_date BETWEEN
+            DATE '{{ var("gbif_start_date") }}'
+            AND DATE '{{ var("gbif_end_date") }}'
+
+    {% endif %}
 
 ),
 
