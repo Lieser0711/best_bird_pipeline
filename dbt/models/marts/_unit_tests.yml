@@ -1,0 +1,545 @@
+version: 2
+
+unit_tests:
+  - name: test_find_bird_seasonal_pooled_detection_frequency
+    description: >
+      Verify that seasonal detection frequency includes
+      active observation days from years without
+      detections of the target species.
+
+    model: mart_find_bird_seasonal
+
+    overrides:
+      vars:
+        historical_reference_start: "2023-01-01"
+        historical_reference_end: "2025-12-31"
+
+    given:
+      - input: ref('dim_species')
+        rows:
+          - species_key: 1
+            scientific_name: Turdus merula
+            common_name_de: Amsel
+
+          - species_key: 2
+            scientific_name: Merops apiaster
+            common_name_de: Bienenfresser
+
+      - input: ref('dim_grid')
+        rows:
+          - grid_id: grid_a
+            centroid_latitude: 53.5
+            centroid_longitude: 10.0
+
+      - input: ref('dim_date')
+        rows:
+          - {date_id: 20230601, date: "2023-06-01", year: 2023, month: 6, month_name: June}
+          - {date_id: 20230602, date: "2023-06-02", year: 2023, month: 6, month_name: June}
+          - {date_id: 20240601, date: "2024-06-01", year: 2024, month: 6, month_name: June}
+          - {date_id: 20240602, date: "2024-06-02", year: 2024, month: 6, month_name: June}
+          - {date_id: 20240603, date: "2024-06-03", year: 2024, month: 6, month_name: June}
+          - {date_id: 20250601, date: "2025-06-01", year: 2025, month: 6, month_name: June}
+
+      - input: ref('int_species_grid_daily')
+        rows:
+          - species_key: 1
+            grid_id: grid_a
+            date_id: 20230601
+            observation_count: 2
+            individual_count_sum: 5
+            individual_count_valid_n: 2
+
+          - species_key: 2
+            grid_id: grid_a
+            date_id: 20230601
+            observation_count: 1
+            individual_count_sum: 4
+            individual_count_valid_n: 1
+
+          - species_key: 1
+            grid_id: grid_a
+            date_id: 20230602
+            observation_count: 1
+            individual_count_sum: 2
+            individual_count_valid_n: 1
+
+          - species_key: 1
+            grid_id: grid_a
+            date_id: 20240601
+            observation_count: 3
+            individual_count_sum: 6
+            individual_count_valid_n: 3
+
+          - species_key: 1
+            grid_id: grid_a
+            date_id: 20240602
+            observation_count: 1
+            individual_count_sum: 2
+            individual_count_valid_n: 1
+
+          - species_key: 1
+            grid_id: grid_a
+            date_id: 20240603
+            observation_count: 2
+            individual_count_sum: 3
+            individual_count_valid_n: 2
+
+          - species_key: 2
+            grid_id: grid_a
+            date_id: 20250601
+            observation_count: 2
+            individual_count_sum: 8
+            individual_count_valid_n: 2
+
+      - input: ref('int_observation_activity_daily')
+        rows:
+          - {grid_id: grid_a, date_id: 20230601, total_observations: 3}
+          - {grid_id: grid_a, date_id: 20230602, total_observations: 1}
+          - {grid_id: grid_a, date_id: 20240601, total_observations: 3}
+          - {grid_id: grid_a, date_id: 20240602, total_observations: 1}
+          - {grid_id: grid_a, date_id: 20240603, total_observations: 2}
+          - {grid_id: grid_a, date_id: 20250601, total_observations: 2}
+
+    expect:
+      rows:
+        - species_key: 1
+          grid_id: grid_a
+          month: 6
+          observation_count: 9
+          observation_days: 5
+          active_observation_days: 6
+          detection_frequency: 0.8333333333333334
+          years_with_detections: 2
+          years_with_observations: 3
+          individual_count_sum: 18
+          individual_count_valid_n: 9
+          mean_individual_count: 2.0
+          individual_count_coverage: 1.0
+          total_observations: 12
+          relative_observation_share: 0.75
+          reference_years: 3
+
+        - species_key: 2
+          grid_id: grid_a
+          month: 6
+          observation_count: 3
+          observation_days: 2
+          active_observation_days: 6
+          detection_frequency: 0.3333333333333333
+          years_with_detections: 2
+          years_with_observations: 3
+          individual_count_sum: 12
+          individual_count_valid_n: 3
+          mean_individual_count: 4.0
+          individual_count_coverage: 1.0
+          total_observations: 12
+          relative_observation_share: 0.25
+          reference_years: 3
+
+  - name: test_find_bird_seasonal_edge_cases
+    description: >
+      Verify handling of missing detections, missing
+      individual counts, reference period filtering,
+      and separation of grid cells and calendar months.
+
+    model: mart_find_bird_seasonal
+
+    overrides:
+      vars:
+        historical_reference_start: "2023-01-01"
+        historical_reference_end: "2025-12-31"
+
+    given:
+      - input: ref('dim_species')
+        rows:
+          - species_key: 1
+            scientific_name: Turdus merula
+            common_name_de: Amsel
+
+          - species_key: 2
+            scientific_name: Merops apiaster
+            common_name_de: Bienenfresser
+
+      - input: ref('dim_grid')
+        rows:
+          - grid_id: grid_a
+            centroid_latitude: 53.5
+            centroid_longitude: 10.0
+
+          - grid_id: grid_b
+            centroid_latitude: 52.0
+            centroid_longitude: 11.0
+
+          - grid_id: grid_c
+            centroid_latitude: 51.0
+            centroid_longitude: 12.0
+
+      - input: ref('dim_date')
+        rows:
+          - {date_id: 20220601, date: "2022-06-01", year: 2022, month: 6, month_name: June}
+          - {date_id: 20230601, date: "2023-06-01", year: 2023, month: 6, month_name: June}
+          - {date_id: 20240601, date: "2024-06-01", year: 2024, month: 6, month_name: June}
+          - {date_id: 20250701, date: "2025-07-01", year: 2025, month: 7, month_name: July}
+          - {date_id: 20260601, date: "2026-06-01", year: 2026, month: 6, month_name: June}
+
+      - input: ref('int_species_grid_daily')
+        rows:
+          # Outside reference period
+          - species_key: 1
+            grid_id: grid_a
+            date_id: 20220601
+            observation_count: 100
+            individual_count_sum: 200
+            individual_count_valid_n: 100
+
+          # All individual counts missing
+          - species_key: 1
+            grid_id: grid_a
+            date_id: 20230601
+            observation_count: 3
+            individual_count_sum: null
+            individual_count_valid_n: 0
+
+          - species_key: 1
+            grid_id: grid_a
+            date_id: 20240601
+            observation_count: 2
+            individual_count_sum: null
+            individual_count_valid_n: 0
+
+          # Different month, partially missing counts
+          - species_key: 1
+            grid_id: grid_a
+            date_id: 20250701
+            observation_count: 4
+            individual_count_sum: 6
+            individual_count_valid_n: 2
+
+          # Different grid cell
+          - species_key: 2
+            grid_id: grid_b
+            date_id: 20240601
+            observation_count: 2
+            individual_count_sum: 10
+            individual_count_valid_n: 2
+
+          # Outside reference period
+          - species_key: 2
+            grid_id: grid_a
+            date_id: 20260601
+            observation_count: 100
+            individual_count_sum: 500
+            individual_count_valid_n: 100
+
+      - input: ref('int_observation_activity_daily')
+        rows:
+          - {grid_id: grid_a, date_id: 20220601, total_observations: 100}
+          - {grid_id: grid_a, date_id: 20230601, total_observations: 3}
+          - {grid_id: grid_a, date_id: 20240601, total_observations: 2}
+          - {grid_id: grid_a, date_id: 20250701, total_observations: 4}
+          - {grid_id: grid_b, date_id: 20240601, total_observations: 2}
+          - {grid_id: grid_a, date_id: 20260601, total_observations: 100}
+
+    expect:
+      rows:
+        - species_key: 1
+          grid_id: grid_a
+          month: 6
+          observation_count: 5
+          observation_days: 2
+          active_observation_days: 2
+          detection_frequency: 1.0
+          years_with_detections: 2
+          years_with_observations: 2
+          individual_count_sum: null
+          individual_count_valid_n: 0
+          mean_individual_count: null
+          individual_count_coverage: 0.0
+          total_observations: 5
+          relative_observation_share: 1.0
+
+        - species_key: 2
+          grid_id: grid_a
+          month: 6
+          observation_count: 0
+          observation_days: 0
+          active_observation_days: 2
+          detection_frequency: 0.0
+          years_with_detections: 0
+          years_with_observations: 2
+          individual_count_sum: null
+          individual_count_valid_n: 0
+          mean_individual_count: null
+          individual_count_coverage: null
+          total_observations: 5
+          relative_observation_share: 0.0
+
+        - species_key: 1
+          grid_id: grid_a
+          month: 7
+          observation_count: 4
+          observation_days: 1
+          active_observation_days: 1
+          detection_frequency: 1.0
+          years_with_detections: 1
+          years_with_observations: 1
+          individual_count_sum: 6
+          individual_count_valid_n: 2
+          mean_individual_count: 3.0
+          individual_count_coverage: 0.5
+          total_observations: 4
+          relative_observation_share: 1.0
+
+        - species_key: 2
+          grid_id: grid_a
+          month: 7
+          observation_count: 0
+          observation_days: 0
+          active_observation_days: 1
+          detection_frequency: 0.0
+          years_with_detections: 0
+          years_with_observations: 1
+          individual_count_sum: null
+          individual_count_valid_n: 0
+          mean_individual_count: null
+          individual_count_coverage: null
+          total_observations: 4
+          relative_observation_share: 0.0
+
+        - species_key: 1
+          grid_id: grid_b
+          month: 6
+          observation_count: 0
+          observation_days: 0
+          active_observation_days: 1
+          detection_frequency: 0.0
+          years_with_detections: 0
+          years_with_observations: 1
+          individual_count_sum: null
+          individual_count_valid_n: 0
+          mean_individual_count: null
+          individual_count_coverage: null
+          total_observations: 2
+          relative_observation_share: 0.0
+
+        - species_key: 2
+          grid_id: grid_b
+          month: 6
+          observation_count: 2
+          observation_days: 1
+          active_observation_days: 1
+          detection_frequency: 1.0
+          years_with_detections: 1
+          years_with_observations: 1
+          individual_count_sum: 10
+          individual_count_valid_n: 2
+          mean_individual_count: 5.0
+          individual_count_coverage: 1.0
+          total_observations: 2
+          relative_observation_share: 1.0
+
+
+  - name: test_hotspots_seasonal_historical_pooling
+    description: >
+      Verify pooled historical richness and diversity metrics
+      across multiple years with unequal numbers of active days.
+
+    model: mart_hotspots_seasonal
+
+    overrides:
+      vars:
+        historical_reference_start: "2021-01-01"
+        historical_reference_end: "2025-12-31"
+
+    given:
+      - input: ref('int_species_grid_daily')
+        rows:
+          - {grid_id: A, date_id: 20230601, species_key: 1, observation_count: 4}
+          - {grid_id: A, date_id: 20230601, species_key: 2, observation_count: 2}
+          - {grid_id: A, date_id: 20230602, species_key: 1, observation_count: 2}
+          - {grid_id: A, date_id: 20240601, species_key: 1, observation_count: 2}
+          - {grid_id: A, date_id: 20240601, species_key: 2, observation_count: 2}
+          - {grid_id: A, date_id: 20250601, species_key: 2, observation_count: 4}
+
+      - input: ref('int_observation_activity_daily')
+        rows:
+          - grid_id: A
+            date_id: 20230601
+            total_observations: 6
+            unique_species: 2
+            individual_count_sum: 12
+            individual_count_valid_n: 6
+
+          - grid_id: A
+            date_id: 20230602
+            total_observations: 2
+            unique_species: 1
+            individual_count_sum: null
+            individual_count_valid_n: 0
+
+          - grid_id: A
+            date_id: 20240601
+            total_observations: 4
+            unique_species: 2
+            individual_count_sum: 8
+            individual_count_valid_n: 4
+
+          - grid_id: A
+            date_id: 20250601
+            total_observations: 4
+            unique_species: 1
+            individual_count_sum: 4
+            individual_count_valid_n: 2
+
+      - input: ref('dim_date')
+        rows:
+          - {date_id: 20230601, date: "2023-06-01", year: 2023, month: 6, month_name: June}
+          - {date_id: 20230602, date: "2023-06-02", year: 2023, month: 6, month_name: June}
+          - {date_id: 20240601, date: "2024-06-01", year: 2024, month: 6, month_name: June}
+          - {date_id: 20250601, date: "2025-06-01", year: 2025, month: 6, month_name: June}
+
+      - input: ref('dim_grid')
+        rows:
+          - {grid_id: A, centroid_latitude: 53.5, centroid_longitude: 10.0}
+
+    expect:
+      rows:
+        - grid_id: A
+          month: 6
+          reference_years: 5
+          years_with_observations: 3
+          unique_species: 2
+          avg_daily_species_richness: 1.5
+          max_daily_species_richness: 2
+          daily_species_richness_sum: 6
+          shannon_diversity: 0.6931471805599453
+          species_evenness: 1.0
+          total_observations: 16
+          active_observation_days: 4
+          mean_daily_observations: 4.0
+          total_individual_count_sum: 24
+          total_individual_count_valid_n: 12
+          individual_count_coverage: 0.75
+
+
+  - name: test_hotspots_seasonal_edge_cases
+    description: >
+      Verify single-species hotspots, missing individual counts,
+      zero individual counts, temporal filtering and inactive grids.
+
+    model: mart_hotspots_seasonal
+
+    overrides:
+      vars:
+        historical_reference_start: "2021-01-01"
+        historical_reference_end: "2025-12-31"
+
+    given:
+      - input: ref('int_species_grid_daily')
+        rows:
+          - {grid_id: A, date_id: 20230601, species_key: 1, observation_count: 4}
+          - {grid_id: A, date_id: 20230701, species_key: 2, observation_count: 2}
+          - {grid_id: B, date_id: 20230601, species_key: 1, observation_count: 2}
+          - {grid_id: B, date_id: 20230601, species_key: 2, observation_count: 2}
+          - {grid_id: A, date_id: 20200601, species_key: 2, observation_count: 100}
+          - {grid_id: A, date_id: 20260601, species_key: 2, observation_count: 100}
+
+      - input: ref('int_observation_activity_daily')
+        rows:
+          - grid_id: A
+            date_id: 20230601
+            total_observations: 4
+            unique_species: 1
+            individual_count_sum: null
+            individual_count_valid_n: 0
+
+          - grid_id: A
+            date_id: 20230701
+            total_observations: 2
+            unique_species: 1
+            individual_count_sum: 0
+            individual_count_valid_n: 2
+
+          - grid_id: B
+            date_id: 20230601
+            total_observations: 4
+            unique_species: 2
+            individual_count_sum: 8
+            individual_count_valid_n: 4
+
+          - grid_id: A
+            date_id: 20200601
+            total_observations: 100
+            unique_species: 1
+            individual_count_sum: 200
+            individual_count_valid_n: 100
+
+          - grid_id: A
+            date_id: 20260601
+            total_observations: 100
+            unique_species: 1
+            individual_count_sum: 200
+            individual_count_valid_n: 100
+
+      - input: ref('dim_date')
+        rows:
+          - {date_id: 20200601, date: "2020-06-01", year: 2020, month: 6, month_name: June}
+          - {date_id: 20230601, date: "2023-06-01", year: 2023, month: 6, month_name: June}
+          - {date_id: 20230701, date: "2023-07-01", year: 2023, month: 7, month_name: July}
+          - {date_id: 20260601, date: "2026-06-01", year: 2026, month: 6, month_name: June}
+
+      - input: ref('dim_grid')
+        rows:
+          - {grid_id: A, centroid_latitude: 53.5, centroid_longitude: 10.0}
+          - {grid_id: B, centroid_latitude: 53.6, centroid_longitude: 10.1}
+          - {grid_id: C, centroid_latitude: 53.7, centroid_longitude: 10.2}
+
+    expect:
+      rows:
+        - grid_id: A
+          month: 6
+          years_with_observations: 1
+          unique_species: 1
+          avg_daily_species_richness: 1.0
+          max_daily_species_richness: 1
+          daily_species_richness_sum: 1
+          shannon_diversity: 0.0
+          species_evenness: null
+          total_observations: 4
+          active_observation_days: 1
+          mean_daily_observations: 4.0
+          total_individual_count_sum: null
+          total_individual_count_valid_n: 0
+          individual_count_coverage: 0.0
+
+        - grid_id: A
+          month: 7
+          years_with_observations: 1
+          unique_species: 1
+          avg_daily_species_richness: 1.0
+          max_daily_species_richness: 1
+          daily_species_richness_sum: 1
+          shannon_diversity: 0.0
+          species_evenness: null
+          total_observations: 2
+          active_observation_days: 1
+          mean_daily_observations: 2.0
+          total_individual_count_sum: 0
+          total_individual_count_valid_n: 2
+          individual_count_coverage: 1.0
+
+        - grid_id: B
+          month: 6
+          years_with_observations: 1
+          unique_species: 2
+          avg_daily_species_richness: 2.0
+          max_daily_species_richness: 2
+          daily_species_richness_sum: 2
+          shannon_diversity: 0.6931471805599453
+          species_evenness: 1.0
+          total_observations: 4
+          active_observation_days: 1
+          mean_daily_observations: 4.0
+          total_individual_count_sum: 8
+          total_individual_count_valid_n: 4
+          individual_count_coverage: 1.0

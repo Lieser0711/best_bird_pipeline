@@ -343,3 +343,295 @@ models:
       - name: individual_count_coverage
         data_tests:
           - not_null
+
+  - name: mart_find_bird_seasonal
+    description: >
+      Historical seasonal bird observation metrics aggregated
+      by species, grid cell and calendar month across a
+      configurable reference period. Includes species without
+      reported detections in grid-month combinations with
+      observation activity.
+
+    columns:
+      - name: species_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_species')
+                field: species_key
+
+      - name: scientific_name
+        data_tests:
+          - not_null
+
+      - name: common_name_de
+        data_tests:
+          - not_null
+
+      - name: grid_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_grid')
+                field: grid_id
+
+      - name: centroid_latitude
+        data_tests:
+          - not_null
+
+      - name: centroid_longitude
+        data_tests:
+          - not_null
+
+      - name: month
+        data_tests:
+          - not_null
+
+      - name: month_name
+        data_tests:
+          - not_null
+
+      - name: reference_start_date
+        data_tests:
+          - not_null
+
+      - name: reference_end_date
+        data_tests:
+          - not_null
+
+      - name: reference_years
+        data_tests:
+          - not_null
+
+      - name: observation_count
+        data_tests:
+          - not_null
+
+      - name: observation_days
+        data_tests:
+          - not_null
+
+      - name: active_observation_days
+        data_tests:
+          - not_null
+
+      - name: detection_frequency
+        description: >
+          Share of active observation days on which the
+          species was reported. This metric is not an
+          estimated probability of encountering the species.
+        data_tests:
+          - not_null
+
+      - name: years_with_detections
+        data_tests:
+          - not_null
+
+      - name: years_with_observations
+        data_tests:
+          - not_null
+
+      - name: individual_count_sum
+
+      - name: individual_count_valid_n
+        data_tests:
+          - not_null
+
+      - name: mean_individual_count
+
+      - name: individual_count_coverage
+
+      - name: total_observations
+        data_tests:
+          - not_null
+
+      - name: relative_observation_share
+        data_tests:
+          - not_null
+
+  - name: mart_region_species_daily
+    description: >
+      Daily species observations enriched with calendar and
+      species attributes. Supports dynamic spatial aggregation
+      across user-selected grid cells.
+
+      Grain: one row per species, grid cell and observation date.
+
+    columns:
+      - name: species_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_species')
+                field: species_key
+
+      - name: scientific_name
+        data_tests:
+          - not_null
+
+      - name: common_name_de
+        data_tests:
+          - not_null
+
+      - name: grid_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_grid')
+                field: grid_id
+
+      - name: date_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_id
+
+      - name: observation_date
+        data_tests:
+          - not_null
+
+      - name: year
+        data_tests:
+          - not_null
+
+      - name: month
+        data_tests:
+          - not_null
+
+      - name: iso_year
+        data_tests:
+          - not_null
+
+      - name: iso_week
+        data_tests:
+          - not_null
+
+      - name: year_week
+        data_tests:
+          - not_null
+
+      - name: week_start
+        data_tests:
+          - not_null
+
+      - name: observation_count
+        data_tests:
+          - not_null
+
+      - name: individual_count_sum
+        description: >
+          Sum of reported individual counts.
+          NULL if no valid individual counts are available.
+
+      - name: individual_count_valid_n
+        data_tests:
+          - not_null
+
+  - name: mart_hotspots_seasonal
+    description: >
+      Historical birdwatching hotspot metrics aggregated
+      across multiple years by grid cell and calendar month.
+
+      Species richness is calculated across active observation
+      days. Shannon diversity and Pielou's evenness are
+      calculated from pooled species observation counts.
+
+      Grain: one row per grid cell and calendar month.
+
+    columns:
+      - name: grid_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_grid')
+                field: grid_id
+
+      - name: centroid_latitude
+        data_tests:
+          - not_null
+
+      - name: centroid_longitude
+        data_tests:
+          - not_null
+
+      - name: month
+        data_tests:
+          - not_null
+
+      - name: month_name
+        data_tests:
+          - not_null
+
+      - name: reference_start_date
+        data_tests:
+          - not_null
+
+      - name: reference_end_date
+        data_tests:
+          - not_null
+
+      - name: reference_years
+        data_tests:
+          - not_null
+
+      - name: years_with_observations
+        data_tests:
+          - not_null
+
+      - name: unique_species
+        data_tests:
+          - not_null
+
+      - name: avg_daily_species_richness
+        data_tests:
+          - not_null
+
+      - name: max_daily_species_richness
+        data_tests:
+          - not_null
+
+      - name: daily_species_richness_sum
+        data_tests:
+          - not_null
+
+      - name: shannon_diversity
+        data_tests:
+          - not_null
+
+      - name: species_evenness
+        description: >
+          Pielou's evenness calculated from pooled species
+          observation counts. NULL when only one species
+          has been reported.
+
+      - name: total_observations
+        data_tests:
+          - not_null
+
+      - name: active_observation_days
+        data_tests:
+          - not_null
+
+      - name: mean_daily_observations
+        data_tests:
+          - not_null
+
+      - name: total_individual_count_sum
+        description: >
+          Sum of reported individual counts.
+          NULL if no valid individual counts are available.
+
+      - name: total_individual_count_valid_n
+        data_tests:
+          - not_null
+
+      - name: individual_count_coverage
+        data_tests:
+          - not_null
