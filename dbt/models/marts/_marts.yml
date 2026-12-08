@@ -234,3 +234,112 @@ models:
       - name: active_day_detection_share
         data_tests:
           - not_null
+
+  - name: mart_hotspots
+    description: >
+      Monthly grid-level metrics describing observed species
+      richness, Shannon diversity, Pielou's evenness and
+      observation activity. Supports the Hotspots use case.
+
+    columns:
+      - name: grid_id
+        description: EEA 10 km reference grid identifier.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_grid')
+                field: grid_id
+
+      - name: centroid_latitude
+        data_tests:
+          - not_null
+
+      - name: centroid_longitude
+        data_tests:
+          - not_null
+
+      - name: year
+        data_tests:
+          - not_null
+
+      - name: month
+        data_tests:
+          - not_null
+
+      - name: month_name
+        data_tests:
+          - not_null
+
+      - name: year_month
+        data_tests:
+          - not_null
+
+      - name: month_start
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date
+
+      - name: days_in_month
+        data_tests:
+          - not_null
+
+      - name: unique_species
+        description: Number of distinct observed species.
+        data_tests:
+          - not_null
+
+      - name: avg_daily_species_richness
+        description: >
+          Mean number of distinct species per active
+          observation day.
+        data_tests:
+          - not_null
+
+      - name: max_daily_species_richness
+        data_tests:
+          - not_null
+
+      - name: shannon_diversity
+        description: >
+          Shannon diversity calculated from monthly
+          species observation shares.
+        data_tests:
+          - not_null
+
+      - name: species_evenness
+        description: >
+          Pielou's evenness based on observation counts.
+          NULL when only one species was observed.
+
+      - name: total_observations
+        data_tests:
+          - not_null
+
+      - name: active_observation_days
+        data_tests:
+          - not_null
+
+      - name: observation_activity_share
+        data_tests:
+          - not_null
+
+      - name: mean_daily_observations
+        data_tests:
+          - not_null
+
+      - name: total_individual_count_sum
+        description: >
+          Sum of reported individual counts.
+          NULL when no valid counts are available.
+
+      - name: total_individual_count_valid_n
+        data_tests:
+          - not_null
+
+      - name: individual_count_coverage
+        data_tests:
+          - not_null
