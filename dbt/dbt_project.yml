@@ -11,6 +11,9 @@ vars:
   gbif_start_date: "2025-06-01"
   gbif_end_date: "2025-06-30"
 
+  weather_start_date: "2025-06-01"
+  weather_end_date: "2025-06-30"
+
 model-paths: ["models"]
 test-paths: ["tests"]
 macro-paths: ["macros"]

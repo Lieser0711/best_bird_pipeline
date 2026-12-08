@@ -125,3 +125,112 @@ models:
       - name: days_in_month
         data_tests:
           - not_null
+
+  - name: mart_region_species
+    description: >
+      Weekly species-level bird observation metrics per EEA
+      grid cell and ISO calendar week. Supports the
+      Explore a Region use case.
+
+    columns:
+      - name: species_key
+        description: GBIF species identifier.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_species')
+                field: species_key
+
+      - name: scientific_name
+        data_tests:
+          - not_null
+
+      - name: common_name_de
+        data_tests:
+          - not_null
+
+      - name: grid_id
+        description: EEA 10 km reference grid identifier.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_grid')
+                field: grid_id
+
+      - name: centroid_latitude
+        data_tests:
+          - not_null
+
+      - name: centroid_longitude
+        data_tests:
+          - not_null
+
+      - name: iso_year
+        data_tests:
+          - not_null
+
+      - name: iso_week
+        data_tests:
+          - not_null
+
+      - name: year_week
+        data_tests:
+          - not_null
+
+      - name: week_start
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date
+
+      - name: week_end
+        data_tests:
+          - not_null
+
+      - name: days_in_week
+        data_tests:
+          - not_null
+
+      - name: observation_count
+        data_tests:
+          - not_null
+
+      - name: individual_count_valid_n
+        data_tests:
+          - not_null
+
+      - name: individual_count_coverage
+        data_tests:
+          - not_null
+
+      - name: total_observations
+        data_tests:
+          - not_null
+
+      - name: total_individual_count_valid_n
+        data_tests:
+          - not_null
+
+      - name: relative_observation_share
+        data_tests:
+          - not_null
+
+      - name: observation_days
+        data_tests:
+          - not_null
+
+      - name: active_observation_days
+        data_tests:
+          - not_null
+
+      - name: observation_day_share
+        data_tests:
+          - not_null
+
+      - name: active_day_detection_share
+        data_tests:
+          - not_null

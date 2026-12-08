@@ -1,7 +1,21 @@
+{{
+    config(
+        materialized='incremental',
+        incremental_strategy='append',
+        on_schema_change='fail',
+        pre_hook="{{ delete_weather_period() }}"
+    )
+}}
+
+{% set weather_source = source('open_meteo', 'daily') %}
+
 WITH source_data AS (
 
     SELECT *
-    FROM {{ source('open_meteo', 'daily') }}
+    FROM read_parquet(
+        {{ weather_source_paths() }},
+        hive_partitioning = false
+    )
 
 ),
 
