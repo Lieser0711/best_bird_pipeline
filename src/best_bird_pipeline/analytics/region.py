@@ -130,6 +130,75 @@ ORDER BY
     species_key
 """
 
+REGIONAL_COVERAGE_QUERY = """
+WITH selected_grids AS (
+    SELECT DISTINCT UNNEST(?::VARCHAR[]) AS grid_id
+),
+
+selected_dates AS (
+    SELECT
+        date_id,
+        date AS observation_date,
+        iso_year,
+        iso_week
+    FROM main.dim_date
+    WHERE iso_week = ?
+      AND date BETWEEN ? AND ?
+),
+
+grid_summary AS (
+    SELECT
+        COUNT(*) AS selected_grid_count
+    FROM selected_grids
+),
+
+calendar_summary AS (
+    SELECT
+        COUNT(DISTINCT (iso_year, iso_week))
+            AS historical_weeks,
+        COUNT(*) AS possible_calendar_days
+    FROM selected_dates
+),
+
+observation_summary AS (
+    SELECT
+        COUNT(DISTINCT (o.grid_id, o.date_id))
+            AS active_grid_days,
+        COUNT(DISTINCT o.date_id)
+            AS active_observation_days,
+        COUNT(DISTINCT o.grid_id)
+            AS active_grid_count
+    FROM main.mart_region_species_daily AS o
+    INNER JOIN selected_grids AS g
+        ON o.grid_id = g.grid_id
+    INNER JOIN selected_dates AS d
+        ON o.date_id = d.date_id
+    WHERE o.observation_count > 0
+)
+
+SELECT
+    g.selected_grid_count,
+    c.historical_weeks,
+    c.possible_calendar_days,
+
+    g.selected_grid_count * c.possible_calendar_days
+        AS possible_grid_days,
+
+    o.active_grid_days,
+    o.active_observation_days,
+    o.active_grid_count,
+
+    o.active_grid_days::DOUBLE
+        / NULLIF(
+            g.selected_grid_count * c.possible_calendar_days,
+            0
+        ) AS spatiotemporal_coverage
+
+FROM grid_summary AS g
+CROSS JOIN calendar_summary AS c
+CROSS JOIN observation_summary AS o
+"""
+
 
 def validate_region_parameters(
     grid_ids: Sequence[str],
@@ -190,6 +259,34 @@ def get_regional_species(
         REGIONAL_SPECIES_QUERY,
         [
             normalized_grid_ids,
+            iso_week,
+            reference_start,
+            reference_end,
+        ],
+    ).df()
+
+
+def get_regional_coverage(
+    connection: duckdb.DuckDBPyConnection,
+    *,
+    grid_ids: Sequence[str],
+    iso_week: int,
+    reference_start: date,
+    reference_end: date,
+) -> pd.DataFrame:
+    """Calculate spatiotemporal observation coverage for a region."""
+
+    validated_grid_ids = validate_region_parameters(
+        grid_ids=grid_ids,
+        iso_week=iso_week,
+        reference_start=reference_start,
+        reference_end=reference_end,
+    )
+
+    return connection.execute(
+        REGIONAL_COVERAGE_QUERY,
+        [
+            validated_grid_ids,
             iso_week,
             reference_start,
             reference_end,

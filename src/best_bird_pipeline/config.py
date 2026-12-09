@@ -61,17 +61,26 @@ class Settings(BaseSettings):
     duckdb_path: Path = PROJECT_ROOT / "data" / "birdwatching.duckdb"
 
     eea_grid_path: Path = (
-        PROJECT_ROOT / "data" / "reference" / "eea" / "eea_grid_10km_de.parquet"
+        PROJECT_ROOT
+        / "data"
+        / "reference"
+        / "eea"
+        / "eea_grid_10km_de_enriched.parquet"
     )
 
     species_reference_path: Path = (
         PROJECT_ROOT / "data" / "reference" / "gbif" / "species_reference.parquet"
     )
 
+    dataset_reference_path: Path = (
+        PROJECT_ROOT / "data" / "reference" / "gbif" / "dataset_reference.parquet"
+    )
+
     @field_validator(
         "duckdb_path",
         "eea_grid_path",
         "species_reference_path",
+        "dataset_reference_path",
     )
     @classmethod
     def resolve_path(cls, value: Path) -> Path:

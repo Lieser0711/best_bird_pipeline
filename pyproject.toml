@@ -25,6 +25,17 @@ ingest-gbif = "best_bird_pipeline.cli:main"
 monitor-gbif = "best_bird_pipeline.monitoring_cli:main"
 ingest-weather = "best_bird_pipeline.weather_cli:main"
 
+[project.optional-dependencies]
+app = [
+    "altair>=6.4.0",
+    "folium>=1.0.0",
+    "geopandas>=1.2.0",
+    "plotly>=7.2.0",
+    "shapely>=2.2.0",
+    "streamlit>=1.68.0",
+    "streamlit-folium>=0.28.1",
+]
+
 [build-system]
 requires = ["uv_build>=0.12.5,<0.13.0"]
 build-backend = "uv_build"

@@ -105,6 +105,22 @@
                 "--max-grids", "5",
                 "--overwrite"
             ]
+        },
+        {
+            "name": "Streamlit: Birdwatching Explorer",
+            "type": "debugpy",
+            "request": "launch",
+            "module": "streamlit",
+            "args": [
+                "run",
+                "app/Home.py",
+                "--server.port",
+                "8501"
+            ],
+            "cwd": "${workspaceFolder}",
+            "envFile": "${workspaceFolder}/.env",
+            "console": "integratedTerminal",
+            "justMyCode": true
         }
     ]
 }

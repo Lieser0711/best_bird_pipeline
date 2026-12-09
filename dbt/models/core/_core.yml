@@ -40,6 +40,49 @@ models:
         data_tests:
           - not_null
 
+      - name: state_code
+        description: >
+          Official federal state code derived from the dominant district.
+
+      - name: state_name
+        description: >
+          Name of the federal state associated with the dominant district.
+
+      - name: district_code
+        description: >
+          Official district code of the administrative area with the
+          largest land-area overlap with the grid cell.
+
+      - name: district_name
+        description: >
+          Name of the dominant district or independent city.
+
+      - name: district_type
+        description: >
+          Official administrative designation of the dominant district.
+
+      - name: district_overlap_share
+        description: >
+          Share of the total grid area covered by the dominant
+          administrative district.
+
+      - name: municipality_code
+        description: >
+          Official municipality code of the municipality with the
+          largest land-area overlap within the dominant district.
+
+      - name: municipality_name
+        description: >
+          Name of the dominant municipality within the selected district.
+
+      - name: municipality_type
+        description: >
+          Official administrative designation of the municipality.
+
+      - name: municipality_overlap_share
+        description: >
+          Share of the total grid area covered by the selected municipality.
+
 
   - name: dim_date
     description: >
